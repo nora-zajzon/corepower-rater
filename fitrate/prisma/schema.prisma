@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String?
+  passwordHash String?  @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  reviews      Review[]
+
+  @@map("users")
+}
+
+model Instructor {
+  id        String   @id @default(uuid())
+  name      String
+  gym       String
+  location  String
+  createdAt DateTime @default(now()) @map("created_at")
+  reviews   Review[]
+
+  @@map("instructors")
+}
+
+model Review {
+  id             String     @id @default(uuid())
+  userId         String     @map("user_id")
+  instructorId   String     @map("instructor_id")
+  rating         Int
+  reviewText     String     @map("review_text")
+  wouldRecommend Boolean    @map("would_recommend")
+  fitnessType    String     @map("fitness_type")
+  // Type-specific JSON fields
+  // Yoga: { heated: boolean, heatRating: string }
+  // Swimming: { poolType: string }
+  // Strength/Bodybuilding: { experienceLevel: string }
+  typeSpecific   Json?      @map("type_specific")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  user           User       @relation(fields: [userId], references: [id])
+  instructor     Instructor @relation(fields: [instructorId], references: [id])
+
+  @@unique([userId, instructorId])
+  @@map("reviews")
+}
