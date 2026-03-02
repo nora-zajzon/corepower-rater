@@ -4,19 +4,30 @@ import { prisma } from "@/lib/prisma";
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("q") || "";
+  const locationId = searchParams.get("locationId") || "";
 
   const instructors = await prisma.instructor.findMany({
-    where: query
-      ? {
-          OR: [
-            { name: { contains: query, mode: "insensitive" } },
-            { gym: { contains: query, mode: "insensitive" } },
-          ],
-        }
-      : undefined,
+    where: {
+      ...(query
+        ? {
+            OR: [
+              { name: { contains: query, mode: "insensitive" as const } },
+              {
+                location: {
+                  name: { contains: query, mode: "insensitive" as const },
+                },
+              },
+            ],
+          }
+        : undefined),
+      ...(locationId ? { locationId } : undefined),
+    },
     include: {
       reviews: {
         select: { rating: true },
+      },
+      location: {
+        select: { id: true, name: true },
       },
     },
     orderBy: { createdAt: "desc" },
@@ -31,8 +42,7 @@ export async function GET(request: NextRequest) {
     return {
       id: instructor.id,
       name: instructor.name,
-      gym: instructor.gym,
-      location: instructor.location,
+      location: instructor.location.name,
       avgRating: Math.round(avgRating * 10) / 10,
       reviewCount: ratings.length,
     };
@@ -43,17 +53,28 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { name, gym, location } = body;
+  const { name, locationId } = body;
 
-  if (!name || !gym || !location) {
+  if (!name || !locationId) {
     return NextResponse.json(
-      { error: "Name, gym, and location are required" },
+      { error: "Name and locationId are required" },
       { status: 400 }
     );
   }
 
+  const location = await prisma.location.findUnique({
+    where: { id: locationId },
+  });
+  if (!location) {
+    return NextResponse.json(
+      { error: "Location not found" },
+      { status: 404 }
+    );
+  }
+
   const instructor = await prisma.instructor.create({
-    data: { name, gym, location },
+    data: { name, locationId },
+    include: { location: true },
   });
 
   return NextResponse.json(instructor, { status: 201 });

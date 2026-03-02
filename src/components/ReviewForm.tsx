@@ -5,16 +5,16 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  FITNESS_TYPES,
-  FITNESS_TYPE_LABELS,
-  HEAT_RATINGS,
-  HEAT_RATING_LABELS,
-  POOL_TYPES,
-  POOL_TYPE_LABELS,
-  EXPERIENCE_LEVELS,
-  EXPERIENCE_LEVEL_LABELS,
-  type FitnessType,
-} from "@/lib/fitnessTypes";
+  CLASS_TYPES,
+  CLASS_TYPE_LABELS,
+  HEAT_SCALE_LABELS,
+  HEAT_SCALE_MIN,
+  HEAT_SCALE_MAX,
+  TOO_HOT_THRESHOLD,
+  TOO_HOT_REASONS,
+  TOO_HOT_REASON_LABELS,
+  type ClassType,
+} from "@/lib/classTypes";
 
 export default function ReviewForm({
   instructorId,
@@ -24,23 +24,20 @@ export default function ReviewForm({
   const { data: session } = useSession();
   const router = useRouter();
   const [rating, setRating] = useState(5);
+  const [classType, setClassType] = useState<ClassType>("C1");
+  const [isHeated, setIsHeated] = useState(false);
+  const [heatRating, setHeatRating] = useState(3);
+  const [tooHotReason, setTooHotReason] = useState("");
   const [reviewText, setReviewText] = useState("");
-  const [wouldRecommend, setWouldRecommend] = useState(true);
-  const [fitnessType, setFitnessType] = useState<FitnessType>("other");
+  const [showName, setShowName] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Type-specific state
-  const [yogaHeated, setYogaHeated] = useState(false);
-  const [yogaHeatRating, setYogaHeatRating] = useState("");
-  const [poolType, setPoolType] = useState("");
-  const [experienceLevel, setExperienceLevel] = useState("");
-
   if (!session) {
     return (
-      <div className="border border-card-border rounded-lg p-4 bg-accent-light text-center">
-        <p>
-          <Link href="/login" className="text-accent hover:underline font-medium">
+      <div className="border border-card-border rounded-xl p-6 bg-card-bg text-center">
+        <p className="text-sm text-muted">
+          <Link href="/login" className="text-accent underline underline-offset-2 font-medium">
             Log in
           </Link>{" "}
           to leave a review.
@@ -49,29 +46,10 @@ export default function ReviewForm({
     );
   }
 
-  const buildTypeSpecific = () => {
-    switch (fitnessType) {
-      case "yoga":
-        return {
-          heated: yogaHeated,
-          ...(yogaHeated && yogaHeatRating ? { heatRating: yogaHeatRating } : {}),
-        };
-      case "swimming":
-        return poolType ? { poolType } : null;
-      case "strength":
-      case "bodybuilding":
-        return experienceLevel ? { experienceLevel } : null;
-      default:
-        return null;
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setSubmitting(true);
-
-    const typeSpecific = buildTypeSpecific();
 
     const res = await fetch("/api/reviews", {
       method: "POST",
@@ -80,9 +58,12 @@ export default function ReviewForm({
         instructorId,
         rating,
         reviewText,
-        wouldRecommend,
-        fitnessType,
-        typeSpecific,
+        classType,
+        isHeated,
+        heatRating: isHeated ? heatRating : null,
+        tooHotReason:
+          isHeated && heatRating >= TOO_HOT_THRESHOLD ? tooHotReason : null,
+        isAnonymous: !showName,
       }),
     });
 
@@ -95,40 +76,45 @@ export default function ReviewForm({
 
     setReviewText("");
     setRating(5);
-    setWouldRecommend(true);
-    setFitnessType("other");
+    setClassType("C1");
+    setIsHeated(false);
+    setHeatRating(3);
+    setTooHotReason("");
+    setShowName(false);
     setSubmitting(false);
     router.refresh();
   };
 
   const inputClass =
-    "w-full border border-input-border bg-card-bg rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent";
+    "w-full border border-input-border bg-surface rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/50 transition-all placeholder:text-muted";
   const selectClass =
-    "border border-input-border bg-card-bg rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent";
+    "w-full border border-input-border bg-surface rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/50 transition-all";
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="border border-card-border rounded-lg p-4 bg-card-bg space-y-4"
+      className="border border-card-border rounded-xl p-6 bg-card-bg space-y-5"
     >
-      <h3 className="font-semibold">Write a Review</h3>
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
+        Write a Review
+      </h3>
 
       {error && (
-        <p className="text-badge-red-text text-sm bg-badge-red-bg p-2 rounded">
+        <p className="text-badge-red-text text-sm bg-badge-red-bg px-3 py-2.5 rounded-lg">
           {error}
         </p>
       )}
 
       <div>
-        <label className="block text-sm font-medium mb-1">Rating</label>
-        <div className="flex gap-1">
+        <label className="block text-sm font-medium mb-2">Rating</label>
+        <div className="flex gap-1.5">
           {[1, 2, 3, 4, 5].map((star) => (
             <button
               key={star}
               type="button"
               onClick={() => setRating(star)}
-              className={`text-2xl ${
-                star <= rating ? "text-accent" : "text-input-border"
+              className={`text-2xl transition-colors ${
+                star <= rating ? "text-warm" : "text-card-border"
               }`}
             >
               &#9733;
@@ -138,51 +124,87 @@ export default function ReviewForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1">
-          Type of Fitness
-        </label>
+        <label className="block text-sm font-medium mb-2">Class Type</label>
         <select
-          value={fitnessType}
-          onChange={(e) => setFitnessType(e.target.value as FitnessType)}
+          value={classType}
+          onChange={(e) => setClassType(e.target.value as ClassType)}
           className={selectClass}
         >
-          {FITNESS_TYPES.map((type) => (
+          {CLASS_TYPES.map((type) => (
             <option key={type} value={type}>
-              {FITNESS_TYPE_LABELS[type]}
+              {CLASS_TYPE_LABELS[type]}
             </option>
           ))}
         </select>
       </div>
 
-      {/* Yoga-specific questions */}
-      {fitnessType === "yoga" && (
-        <div className="space-y-3 pl-4 border-l-2 border-accent">
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="heated"
-              checked={yogaHeated}
-              onChange={(e) => setYogaHeated(e.target.checked)}
-              className="rounded accent-accent"
-            />
-            <label htmlFor="heated" className="text-sm">
-              This is a heated yoga class
+      <div>
+        <label className="block text-sm font-medium mb-2">Is it heated?</label>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setIsHeated(true)}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+              isHeated
+                ? "bg-accent text-accent-fg"
+                : "bg-accent-light text-muted hover:text-foreground"
+            }`}
+          >
+            Yes
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsHeated(false)}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+              !isHeated
+                ? "bg-accent text-accent-fg"
+                : "bg-accent-light text-muted hover:text-foreground"
+            }`}
+          >
+            No
+          </button>
+        </div>
+      </div>
+
+      {isHeated && (
+        <div className="space-y-4 pl-4 border-l-2 border-accent/30">
+          <div>
+            <label className="block text-sm font-medium mb-3">
+              How was the heat?
             </label>
+            <input
+              type="range"
+              min={HEAT_SCALE_MIN}
+              max={HEAT_SCALE_MAX}
+              step={1}
+              value={heatRating}
+              onChange={(e) => setHeatRating(parseInt(e.target.value))}
+              className="w-full"
+            />
+            <div className="flex justify-between text-xs text-muted mt-2">
+              <span>Too cold</span>
+              <span>Perfect</span>
+              <span>Too hot</span>
+            </div>
+            <p className="text-center text-sm font-medium mt-2">
+              {HEAT_SCALE_LABELS[heatRating]}
+            </p>
           </div>
-          {yogaHeated && (
+
+          {heatRating >= TOO_HOT_THRESHOLD && (
             <div>
-              <label className="block text-sm font-medium mb-1">
-                How was the heat?
+              <label className="block text-sm font-medium mb-2">
+                What made it too hot?
               </label>
               <select
-                value={yogaHeatRating}
-                onChange={(e) => setYogaHeatRating(e.target.value)}
+                value={tooHotReason}
+                onChange={(e) => setTooHotReason(e.target.value)}
                 className={selectClass}
               >
-                <option value="">Select...</option>
-                {HEAT_RATINGS.map((hr) => (
-                  <option key={hr} value={hr}>
-                    {HEAT_RATING_LABELS[hr]}
+                <option value="">Select a reason...</option>
+                {TOO_HOT_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {TOO_HOT_REASON_LABELS[reason]}
                   </option>
                 ))}
               </select>
@@ -191,54 +213,8 @@ export default function ReviewForm({
         </div>
       )}
 
-      {/* Swimming-specific questions */}
-      {fitnessType === "swimming" && (
-        <div className="space-y-3 pl-4 border-l-2 border-accent">
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Pool Type
-            </label>
-            <select
-              value={poolType}
-              onChange={(e) => setPoolType(e.target.value)}
-              className={selectClass}
-            >
-              <option value="">Select...</option>
-              {POOL_TYPES.map((pt) => (
-                <option key={pt} value={pt}>
-                  {POOL_TYPE_LABELS[pt]}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
-
-      {/* Strength/Bodybuilding-specific questions */}
-      {(fitnessType === "strength" || fitnessType === "bodybuilding") && (
-        <div className="space-y-3 pl-4 border-l-2 border-accent">
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Experience Level
-            </label>
-            <select
-              value={experienceLevel}
-              onChange={(e) => setExperienceLevel(e.target.value)}
-              className={selectClass}
-            >
-              <option value="">Select...</option>
-              {EXPERIENCE_LEVELS.map((el) => (
-                <option key={el} value={el}>
-                  {EXPERIENCE_LEVEL_LABELS[el]}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
-
       <div>
-        <label className="block text-sm font-medium mb-1">Review</label>
+        <label className="block text-sm font-medium mb-2">Review</label>
         <textarea
           value={reviewText}
           onChange={(e) => setReviewText(e.target.value)}
@@ -249,23 +225,23 @@ export default function ReviewForm({
         />
       </div>
 
-      <div className="flex items-center gap-2">
+      <label className="flex items-center gap-2.5 cursor-pointer">
         <input
           type="checkbox"
-          id="recommend"
-          checked={wouldRecommend}
-          onChange={(e) => setWouldRecommend(e.target.checked)}
-          className="rounded accent-accent"
+          checked={showName}
+          onChange={(e) => setShowName(e.target.checked)}
+          className="w-4 h-4 rounded border-input-border accent-accent"
         />
-        <label htmlFor="recommend" className="text-sm">
-          I would recommend this instructor
-        </label>
-      </div>
+        <span className="text-sm text-muted">
+          Show my name on this review{" "}
+          <span className="text-xs">(anonymous by default)</span>
+        </span>
+      </label>
 
       <button
         type="submit"
         disabled={submitting}
-        className="bg-accent hover:bg-accent-hover text-white px-4 py-2 rounded-lg disabled:opacity-50"
+        className="w-full bg-accent hover:bg-accent-hover text-accent-fg py-2.5 rounded-lg text-sm font-medium disabled:opacity-50 transition-colors"
       >
         {submitting ? "Submitting..." : "Submit Review"}
       </button>

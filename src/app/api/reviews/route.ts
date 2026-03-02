@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { CLASS_TYPES } from "@/lib/classTypes";
 
 export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -10,11 +11,23 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { instructorId, rating, reviewText, wouldRecommend, fitnessType, typeSpecific } = body;
+  const {
+    instructorId,
+    locationName,
+    instructorName,
+    rating,
+    reviewText,
+    classType,
+    isHeated,
+    heatRating,
+    tooHotReason,
+    isAnonymous,
+  } = body;
 
-  if (!instructorId || !rating || !reviewText || wouldRecommend === undefined || !fitnessType) {
+  // Validation
+  if (!rating || !reviewText || !classType) {
     return NextResponse.json(
-      { error: "All fields are required" },
+      { error: "Rating, review text, and class type are required" },
       { status: 400 }
     );
   }
@@ -26,31 +39,68 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const existing = await prisma.review.findUnique({
-    where: {
-      userId_instructorId: {
-        userId: session.user.id,
-        instructorId,
-      },
-    },
-  });
-
-  if (existing) {
+  if (!CLASS_TYPES.includes(classType)) {
     return NextResponse.json(
-      { error: "You have already reviewed this instructor" },
-      { status: 409 }
+      { error: "Invalid class type" },
+      { status: 400 }
     );
+  }
+
+  // Resolve instructor ID — either provided directly or via auto-creation
+  let resolvedInstructorId = instructorId;
+
+  if (!resolvedInstructorId) {
+    if (!locationName || !instructorName) {
+      return NextResponse.json(
+        {
+          error:
+            "Either instructorId or both locationName and instructorName are required",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Upsert location
+    const location = await prisma.location.upsert({
+      where: { name: locationName },
+      update: {},
+      create: { name: locationName },
+    });
+
+    // Upsert instructor
+    const instructor = await prisma.instructor.upsert({
+      where: {
+        name_locationId: {
+          name: instructorName,
+          locationId: location.id,
+        },
+      },
+      update: {},
+      create: {
+        name: instructorName,
+        locationId: location.id,
+      },
+    });
+
+    resolvedInstructorId = instructor.id;
   }
 
   const review = await prisma.review.create({
     data: {
       userId: session.user.id,
-      instructorId,
+      instructorId: resolvedInstructorId,
       rating,
       reviewText,
-      wouldRecommend,
-      fitnessType,
-      typeSpecific: typeSpecific || undefined,
+      classType,
+      isHeated: isHeated || false,
+      heatRating: isHeated ? heatRating || null : null,
+      tooHotReason: isHeated && heatRating >= 4 ? tooHotReason || null : null,
+      isAnonymous: isAnonymous !== false,
+    },
+    include: {
+      instructor: {
+        include: { location: true },
+      },
     },
   });
 

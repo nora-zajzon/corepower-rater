@@ -23,14 +23,18 @@ export async function PUT(
   }
 
   const body = await request.json();
-  const { rating, reviewText, wouldRecommend } = body;
+  const { rating, reviewText, classType, isHeated, heatRating, tooHotReason } =
+    body;
 
   const updated = await prisma.review.update({
     where: { id },
     data: {
       ...(rating !== undefined && { rating }),
       ...(reviewText !== undefined && { reviewText }),
-      ...(wouldRecommend !== undefined && { wouldRecommend }),
+      ...(classType !== undefined && { classType }),
+      ...(isHeated !== undefined && { isHeated }),
+      ...(heatRating !== undefined && { heatRating }),
+      ...(tooHotReason !== undefined && { tooHotReason }),
     },
   });
 

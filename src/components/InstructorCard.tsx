@@ -3,7 +3,7 @@ import Link from "next/link";
 interface InstructorCardProps {
   id: string;
   name: string;
-  gym: string;
+  location: string;
   avgRating: number;
   reviewCount: number;
 }
@@ -11,23 +11,31 @@ interface InstructorCardProps {
 export default function InstructorCard({
   id,
   name,
-  gym,
+  location,
   avgRating,
   reviewCount,
 }: InstructorCardProps) {
   return (
     <Link href={`/instructor/${id}`}>
-      <div className="border border-card-border rounded-lg p-4 hover:shadow-md transition-shadow bg-card-bg">
-        <h3 className="text-lg font-semibold">{name}</h3>
-        <p className="text-muted text-sm">{gym}</p>
-        <div className="mt-2 flex items-center gap-2">
-          <span className="text-accent font-bold text-lg">
-            {avgRating > 0 ? avgRating.toFixed(1) : "N/A"}
-          </span>
-          <span className="text-accent">&#9733;</span>
-          <span className="text-muted text-sm">
-            ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
-          </span>
+      <div className="border border-card-border rounded-xl p-5 hover:border-accent/40 transition-all bg-card-bg group">
+        <div className="flex items-start justify-between">
+          <div>
+            <h3 className="font-semibold group-hover:underline underline-offset-2">
+              {name}
+            </h3>
+            <p className="text-muted text-sm mt-0.5">{location}</p>
+          </div>
+          <div className="text-right">
+            <div className="flex items-center gap-1">
+              <span className="text-warm text-sm">&#9733;</span>
+              <span className="font-semibold text-sm">
+                {avgRating > 0 ? avgRating.toFixed(1) : "---"}
+              </span>
+            </div>
+            <p className="text-xs text-muted mt-0.5">
+              {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
+            </p>
+          </div>
         </div>
       </div>
     </Link>

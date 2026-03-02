@@ -28,7 +28,6 @@ export default function SignupPage() {
       return;
     }
 
-    // Auto-login after signup
     await signIn("credentials", {
       redirect: false,
       email,
@@ -40,21 +39,23 @@ export default function SignupPage() {
   };
 
   const inputClass =
-    "w-full border border-input-border bg-card-bg rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent";
+    "w-full border border-input-border bg-surface rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/50 transition-all placeholder:text-muted";
 
   return (
-    <div className="max-w-md mx-auto mt-12">
-      <h1 className="text-2xl font-bold mb-6 text-center">Sign Up</h1>
+    <div className="max-w-sm mx-auto pt-24">
+      <h1 className="text-2xl font-bold tracking-tight text-center mb-8">
+        Sign up
+      </h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <p className="text-badge-red-text text-sm bg-badge-red-bg p-2 rounded">
+          <p className="text-badge-red-text text-sm bg-badge-red-bg px-3 py-2.5 rounded-lg">
             {error}
           </p>
         )}
 
         <div>
-          <label className="block text-sm font-medium mb-1">Name</label>
+          <label className="block text-sm font-medium mb-2">Name</label>
           <input
             type="text"
             value={name}
@@ -65,7 +66,7 @@ export default function SignupPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Email</label>
+          <label className="block text-sm font-medium mb-2">Email</label>
           <input
             type="email"
             value={email}
@@ -76,7 +77,7 @@ export default function SignupPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Password</label>
+          <label className="block text-sm font-medium mb-2">Password</label>
           <input
             type="password"
             value={password}
@@ -90,15 +91,15 @@ export default function SignupPage() {
 
         <button
           type="submit"
-          className="w-full bg-accent hover:bg-accent-hover text-white py-2 rounded-lg"
+          className="w-full bg-accent hover:bg-accent-hover text-accent-fg py-2.5 rounded-lg text-sm font-medium transition-colors"
         >
-          Sign Up
+          Sign up
         </button>
       </form>
 
-      <p className="text-center text-sm text-muted mt-4">
+      <p className="text-center text-sm text-muted mt-6">
         Already have an account?{" "}
-        <Link href="/login" className="text-accent hover:underline">
+        <Link href="/login" className="text-accent underline underline-offset-2 font-medium">
           Log in
         </Link>
       </p>

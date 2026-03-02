@@ -7,51 +7,38 @@ export default function Navbar() {
   const { data: session } = useSession();
 
   return (
-    <nav className="bg-card-bg shadow-sm border-b border-card-border">
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-        <Link href="/" className="text-xl font-bold text-accent">
-          FitRate
+    <nav className="border-b border-card-border">
+      <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
+        <Link href="/" className="text-sm font-bold tracking-tight text-accent">
+          CorePower Rater
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-6">
           <Link
             href="/search"
-            className="text-muted hover:text-foreground"
+            className="text-sm text-muted hover:text-accent transition-colors"
           >
             Search
           </Link>
           <Link
             href="/add-instructor"
-            className="text-muted hover:text-foreground"
+            className="text-sm text-muted hover:text-accent transition-colors"
           >
-            Add Instructor
+            Review
           </Link>
           {session ? (
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-muted">
-                {session.user.email}
-              </span>
-              <button
-                onClick={() => signOut()}
-                className="text-sm border border-card-border hover:bg-accent-light px-3 py-1.5 rounded"
-              >
-                Log out
-              </button>
-            </div>
+            <button
+              onClick={() => signOut()}
+              className="text-sm text-muted hover:text-foreground transition-colors"
+            >
+              Log out
+            </button>
           ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                className="text-sm border border-card-border hover:bg-accent-light px-3 py-1.5 rounded"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/signup"
-                className="text-sm bg-accent hover:bg-accent-hover text-white px-3 py-1.5 rounded"
-              >
-                Sign up
-              </Link>
-            </div>
+            <Link
+              href="/login"
+              className="text-sm text-muted hover:text-foreground transition-colors"
+            >
+              Log in
+            </Link>
           )}
         </div>
       </div>

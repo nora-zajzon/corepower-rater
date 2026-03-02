@@ -13,39 +13,92 @@ model User {
   name         String?
   passwordHash String?  @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at")
-  reviews      Review[]
+  reviews         Review[]
+  locationReviews LocationReview[]
 
   @@map("users")
 }
 
-model Instructor {
-  id        String   @id @default(uuid())
-  name      String
-  gym       String
-  location  String
-  createdAt DateTime @default(now()) @map("created_at")
-  reviews   Review[]
+model Location {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  city        String?
+  state       String?
+  createdAt   DateTime     @default(now()) @map("created_at")
+  instructors     Instructor[]
+  locationReviews LocationReview[]
 
+  @@map("locations")
+}
+
+model Instructor {
+  id         String   @id @default(uuid())
+  name       String
+  locationId String   @map("location_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  location   Location @relation(fields: [locationId], references: [id])
+  reviews    Review[]
+
+  @@unique([name, locationId])
   @@map("instructors")
 }
 
 model Review {
-  id             String     @id @default(uuid())
-  userId         String     @map("user_id")
-  instructorId   String     @map("instructor_id")
-  rating         Int
-  reviewText     String     @map("review_text")
-  wouldRecommend Boolean    @map("would_recommend")
-  fitnessType    String     @map("fitness_type")
-  // Type-specific JSON fields
-  // Yoga: { heated: boolean, heatRating: string }
-  // Swimming: { poolType: string }
-  // Strength/Bodybuilding: { experienceLevel: string }
-  typeSpecific   Json?      @map("type_specific")
-  createdAt      DateTime   @default(now()) @map("created_at")
-  user           User       @relation(fields: [userId], references: [id])
-  instructor     Instructor @relation(fields: [instructorId], references: [id])
+  id           String     @id @default(uuid())
+  userId       String     @map("user_id")
+  instructorId String     @map("instructor_id")
+  rating       Int
+  reviewText   String     @map("review_text")
+  classType    String     @map("class_type")
+  isHeated     Boolean    @default(false) @map("is_heated")
+  heatRating   Int?       @map("heat_rating")
+  tooHotReason String?    @map("too_hot_reason")
+  isAnonymous  Boolean    @default(true) @map("is_anonymous")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  user         User       @relation(fields: [userId], references: [id])
+  instructor   Instructor @relation(fields: [instructorId], references: [id])
 
-  @@unique([userId, instructorId])
   @@map("reviews")
+}
+
+model LocationReview {
+  id                 String   @id @default(uuid())
+  userId             String   @map("user_id")
+  locationId         String   @map("location_id")
+
+  parkingRating      Int?     @map("parking_rating")
+
+  showerRating       Int?     @map("shower_rating")
+  soapStocked        Boolean? @map("soap_stocked")
+  toiletRating       Int?     @map("toilet_rating")
+  amenitiesStocked   Boolean? @map("amenities_stocked")
+  changingAreaRating Int?     @map("changing_area_rating")
+
+  flooringRating     Int?     @map("flooring_rating")
+  mirrorsRating      Int?     @map("mirrors_rating")
+
+  weightsOrganization Int?    @map("weights_organization")
+  weightsQuality     Int?     @map("weights_quality")
+
+  blocksCleanliness  Int?     @map("blocks_cleanliness")
+  blocksQuality      Int?     @map("blocks_quality")
+
+  studioRoomCount    Int?     @map("studio_room_count")
+
+  rentedMat          Boolean  @default(false) @map("rented_mat")
+  matQuality         Int?     @map("mat_quality")
+  matCleanliness     Int?     @map("mat_cleanliness")
+
+  rentedTowel        Boolean  @default(false) @map("rented_towel")
+  towelQuality       Int?     @map("towel_quality")
+  towelCleanliness   Int?     @map("towel_cleanliness")
+
+  reviewText         String?  @map("review_text")
+  isAnonymous        Boolean  @default(true) @map("is_anonymous")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  user               User     @relation(fields: [userId], references: [id])
+  location           Location @relation(fields: [locationId], references: [id])
+
+  @@map("location_reviews")
 }
