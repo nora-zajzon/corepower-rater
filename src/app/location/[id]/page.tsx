@@ -49,7 +49,7 @@ export default async function LocationPage({
     return {
       id: inst.id,
       name: inst.name,
-      location: location.name,
+      locations: [location.name],
       avgRating: Math.round(avg * 10) / 10,
       reviewCount: ratings.length,
     };
