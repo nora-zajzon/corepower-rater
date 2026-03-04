@@ -44,7 +44,8 @@ export default function LocationCard({
                 {[city, state].filter(Boolean).join(", ")}
               </p>
             )}
-            {activeCats.length > 0 && (
+            {/* Removed for sake of simplicity */}
+            {/* {activeCats.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-1.5">
                 {activeCats.map(([cat, avg]) => (
                   <span
@@ -55,7 +56,7 @@ export default function LocationCard({
                   </span>
                 ))}
               </div>
-            )}
+            )} */}
           </div>
           <div className="text-right">
             <span className="text-xs px-2.5 py-1 rounded-full bg-accent-light text-foreground font-medium">
