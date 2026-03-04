@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import ReviewCard from "@/components/ReviewCard";
 import ReviewForm from "@/components/ReviewForm";
+import ReviewToggle from "@/components/ReviewToggle";
 import {
   CLASS_TYPE_SHORT_LABELS,
   HEAT_SCALE_LABELS,
@@ -70,7 +72,17 @@ export default async function InstructorPage({
       {/* Header */}
       <div className="space-y-1">
         <p className="text-xs font-medium text-muted uppercase tracking-widest">
-          {instructor.locations.map((il) => il.location.name).join(" · ")}
+          {instructor.locations.map((il, i) => (
+            <span key={il.location.id}>
+              {i > 0 && " · "}
+              <Link
+                href={`/location/${il.location.id}`}
+                className="hover:text-foreground transition-colors underline underline-offset-2"
+              >
+                {il.location.name}
+              </Link>
+            </span>
+          ))}
         </p>
         <h1 className="text-3xl font-bold tracking-tight">{instructor.name}</h1>
       </div>
@@ -179,14 +191,17 @@ export default async function InstructorPage({
         </div>
       )}
 
-      {/* Review Form */}
-      <ReviewForm instructorId={instructor.id} suggestedLocation={suggestedLocation} />
-
       {/* Reviews */}
       <div className="space-y-4">
-        <h2 className="text-xs font-medium text-muted uppercase tracking-widest">
-          Reviews ({instructor.reviews.length})
-        </h2>
+        <ReviewToggle
+          heading={
+            <h2 className="text-xs font-medium text-muted uppercase tracking-widest">
+              Reviews ({instructor.reviews.length})
+            </h2>
+          }
+        >
+          <ReviewForm instructorId={instructor.id} suggestedLocation={suggestedLocation} />
+        </ReviewToggle>
         {instructor.reviews.length === 0 ? (
           <p className="text-sm text-muted py-8 text-center">
             No reviews yet. Be the first!

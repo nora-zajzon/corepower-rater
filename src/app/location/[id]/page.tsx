@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import LocationInstructorList from "@/components/LocationInstructorList";
 import LocationReviewForm from "@/components/LocationReviewForm";
 import LocationReviewCard from "@/components/LocationReviewCard";
+import ReviewToggle from "@/components/ReviewToggle";
 import {
   LOCATION_REVIEW_CATEGORIES,
   CATEGORY_LABELS,
@@ -120,14 +121,17 @@ export default async function LocationPage({
         <LocationInstructorList instructors={instructors} />
       </div>
 
-      {/* Location Review Form */}
-      <LocationReviewForm locationId={location.id} />
-
-      {/* Location Reviews List */}
+      {/* Location Reviews */}
       <div className="space-y-4">
-        <h2 className="text-xs font-medium text-muted uppercase tracking-widest">
-          Location Reviews ({location.locationReviews.length})
-        </h2>
+        <ReviewToggle
+          heading={
+            <h2 className="text-xs font-medium text-muted uppercase tracking-widest">
+              Location Reviews ({location.locationReviews.length})
+            </h2>
+          }
+        >
+          <LocationReviewForm locationId={location.id} />
+        </ReviewToggle>
         {location.locationReviews.length === 0 ? (
           <p className="text-sm text-muted py-8 text-center">
             No location reviews yet. Be the first!
