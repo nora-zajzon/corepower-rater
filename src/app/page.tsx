@@ -8,7 +8,10 @@ export default async function Home() {
   const instructors = await prisma.instructor.findMany({
     include: {
       reviews: { select: { rating: true } },
-      location: { select: { name: true } },
+      locations: {
+        include: { location: { select: { name: true } } },
+        take: 1,
+      },
     },
     orderBy: { createdAt: "desc" },
     take: 12,
@@ -23,7 +26,8 @@ export default async function Home() {
     return {
       id: inst.id,
       name: inst.name,
-      location: inst.location.name,
+      // build an array of all location names rather than just the first one
+      locations: inst.locations.map((il) => il.location.name),
       avgRating: Math.round(avg * 10) / 10,
       reviewCount: ratings.length,
     };

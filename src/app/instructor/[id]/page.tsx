@@ -14,15 +14,18 @@ export const dynamic = "force-dynamic";
 
 export default async function InstructorPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ location?: string }>;
 }) {
   const { id } = await params;
+  const { location: suggestedLocation } = await searchParams;
 
   const instructor = await prisma.instructor.findUnique({
     where: { id },
     include: {
-      location: true,
+      locations: { include: { location: true } },
       reviews: {
         include: { user: { select: { id: true, name: true, email: true } } },
         orderBy: { createdAt: "desc" },
@@ -67,7 +70,7 @@ export default async function InstructorPage({
       {/* Header */}
       <div className="space-y-1">
         <p className="text-xs font-medium text-muted uppercase tracking-widest">
-          {instructor.location.name}
+          {instructor.locations.map((il) => il.location.name).join(" · ")}
         </p>
         <h1 className="text-3xl font-bold tracking-tight">{instructor.name}</h1>
       </div>
@@ -177,7 +180,7 @@ export default async function InstructorPage({
       )}
 
       {/* Review Form */}
-      <ReviewForm instructorId={instructor.id} />
+      <ReviewForm instructorId={instructor.id} suggestedLocation={suggestedLocation} />
 
       {/* Reviews */}
       <div className="space-y-4">

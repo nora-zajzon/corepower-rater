@@ -23,9 +23,12 @@ export default async function LocationPage({
     include: {
       instructors: {
         include: {
-          reviews: { select: { rating: true } },
+          instructor: {
+            include: {
+              reviews: { select: { rating: true } },
+            },
+          },
         },
-        orderBy: { name: "asc" },
       },
       locationReviews: {
         include: { user: { select: { id: true, name: true, email: true } } },
@@ -36,7 +39,8 @@ export default async function LocationPage({
 
   if (!location) notFound();
 
-  const instructors = location.instructors.map((inst) => {
+  const instructors = location.instructors.map((il) => {
+    const inst = il.instructor;
     const ratings = inst.reviews.map((r) => r.rating);
     const avg =
       ratings.length > 0
@@ -66,14 +70,38 @@ export default async function LocationPage({
   return (
     <div className="max-w-2xl mx-auto space-y-10">
       {/* Header */}
-      <div className="space-y-1">
+      <div className="space-y-2">
         {(location.city || location.state) && (
           <p className="text-xs font-medium text-muted uppercase tracking-widest">
             {[location.city, location.state].filter(Boolean).join(", ")}
           </p>
         )}
         <h1 className="text-3xl font-bold tracking-tight">{location.name}</h1>
-        <p className="text-sm text-muted mt-2">
+        {location.locationReviews.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-1">
+            {LOCATION_REVIEW_CATEGORIES.map((cat) => {
+              const avg = categoryAverages[cat];
+              if (avg === null) return null;
+              return (
+                <span
+                  key={cat}
+                  className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border border-card-border bg-card-bg text-muted"
+                >
+                  {CATEGORY_LABELS[cat]}{""}
+                  <span className="font-semibold text-foreground">{avg.toFixed(1)}</span>
+                  <span className="text-warm">&#9733;</span>
+                </span>
+              );
+            })}
+            {avgRoomCount !== null && (
+              <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border border-card-border bg-card-bg text-muted">
+                Rooms
+                <span className="font-semibold text-foreground">{avgRoomCount}</span>
+              </span>
+            )}
+          </div>
+        )}
+        <p className="text-sm text-muted">
           {instructors.length}{" "}
           {instructors.length === 1 ? "instructor" : "instructors"}
           {" · "}
@@ -83,54 +111,6 @@ export default async function LocationPage({
             : "location reviews"}
         </p>
       </div>
-
-      {/* Location Rating Overview */}
-      {location.locationReviews.length > 0 && (
-        <div className="space-y-4">
-          <h3 className="text-xs font-medium text-muted uppercase tracking-widest">
-            Location Ratings
-          </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {LOCATION_REVIEW_CATEGORIES.map((cat) => {
-              const avg = categoryAverages[cat];
-              if (avg === null) return null;
-              return (
-                <div
-                  key={cat}
-                  className="border border-card-border rounded-xl p-4 bg-card-bg text-center"
-                >
-                  <p className="text-xs text-muted font-medium uppercase tracking-wider">
-                    {CATEGORY_LABELS[cat]}
-                  </p>
-                  <div className="text-2xl font-bold tracking-tight mt-1">
-                    {avg.toFixed(1)}
-                  </div>
-                  <div className="flex gap-0.5 text-warm text-xs justify-center mt-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <span
-                        key={star}
-                        className={
-                          star > Math.round(avg) ? "opacity-20" : ""
-                        }
-                      >
-                        &#9733;
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {avgRoomCount !== null && (
-            <p className="text-sm text-muted">
-              Average studio rooms:{" "}
-              <span className="text-foreground font-medium">
-                {avgRoomCount}
-              </span>
-            </p>
-          )}
-        </div>
-      )}
 
       {/* Instructors */}
       <div className="space-y-4">

@@ -145,6 +145,12 @@ export default function LocationReviewForm({
     setError("");
     setSubmitting(true);
 
+    if (reviewText.trim().length < 100) {
+      setError("Review must be at least 100 characters");
+      setSubmitting(false);
+      return;
+    }
+
     const res = await fetch("/api/location-reviews", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -383,18 +389,21 @@ export default function LocationReviewForm({
         )}
       </div>
 
-      {/* Comments */}
+      {/* Review */}
       <div>
-        <label className="block text-sm font-medium mb-2">
-          Comments (optional)
-        </label>
+        <label className="block text-sm font-medium mb-2">Review</label>
         <textarea
           value={reviewText}
           onChange={(e) => setReviewText(e.target.value)}
+          required
+          minLength={100}
           rows={4}
           className={inputClass}
           placeholder="Share your thoughts about this location..."
         />
+        <p className={`text-xs mt-1.5 ${reviewText.trim().length >= 100 ? "text-muted" : "text-badge-red-text"}`}>
+          {reviewText.trim().length}/100 characters minimum
+        </p>
       </div>
 
       {/* Anonymous */}

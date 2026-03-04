@@ -9,7 +9,7 @@ import LocationCard from "@/components/LocationCard";
 interface Instructor {
   id: string;
   name: string;
-  location: string;
+  locations: string[];
   avgRating: number;
   reviewCount: number;
 }

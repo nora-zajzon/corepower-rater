@@ -14,9 +14,12 @@ export async function GET(
     include: {
       instructors: {
         include: {
-          reviews: { select: { rating: true } },
+          instructor: {
+            include: {
+              reviews: { select: { rating: true } },
+            },
+          },
         },
-        orderBy: { name: "asc" },
       },
     },
   });
@@ -30,11 +33,13 @@ export async function GET(
 
   const totalInstructorCount = location.instructors.length;
 
+  const allInstructors = location.instructors.map((il) => il.instructor);
+
   const filtered = query
-    ? location.instructors.filter((i) =>
+    ? allInstructors.filter((i) =>
         i.name.toLowerCase().includes(query.toLowerCase())
       )
-    : location.instructors;
+    : allInstructors;
 
   const instructors = filtered.map((instructor) => {
     const ratings = instructor.reviews.map((r) => r.rating);

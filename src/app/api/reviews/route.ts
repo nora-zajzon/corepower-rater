@@ -32,6 +32,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (typeof reviewText !== "string" || reviewText.trim().length < 100) {
+    return NextResponse.json(
+      { error: "Review must be at least 100 characters" },
+      { status: 400 }
+    );
+  }
+
   if (rating < 1 || rating > 5) {
     return NextResponse.json(
       { error: "Rating must be between 1 and 5" },
@@ -46,10 +53,33 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Resolve instructor ID — either provided directly or via auto-creation
   let resolvedInstructorId = instructorId;
+  let resolvedLocationId: string | null = null;
 
-  if (!resolvedInstructorId) {
+  if (instructorId && locationName) {
+    // Existing instructor being linked to a new location
+    const location = await prisma.location.upsert({
+      where: { name: locationName },
+      update: {},
+      create: { name: locationName },
+    });
+    resolvedLocationId = location.id;
+
+    // Ensure instructor-location link exists
+    await prisma.instructorLocation.upsert({
+      where: {
+        instructorId_locationId: {
+          instructorId,
+          locationId: location.id,
+        },
+      },
+      update: {},
+      create: {
+        instructorId,
+        locationId: location.id,
+      },
+    });
+  } else if (!resolvedInstructorId) {
     if (!locationName || !instructorName) {
       return NextResponse.json(
         {
@@ -66,18 +96,31 @@ export async function POST(request: NextRequest) {
       update: {},
       create: { name: locationName },
     });
+    resolvedLocationId = location.id;
 
-    // Upsert instructor
-    const instructor = await prisma.instructor.upsert({
+    // Find existing instructor by name (case-insensitive)
+    let instructor = await prisma.instructor.findFirst({
+      where: { name: { equals: instructorName, mode: "insensitive" } },
+    });
+
+    if (!instructor) {
+      // Create new instructor
+      instructor = await prisma.instructor.create({
+        data: { name: instructorName },
+      });
+    }
+
+    // Ensure instructor-location link exists
+    await prisma.instructorLocation.upsert({
       where: {
-        name_locationId: {
-          name: instructorName,
+        instructorId_locationId: {
+          instructorId: instructor.id,
           locationId: location.id,
         },
       },
       update: {},
       create: {
-        name: instructorName,
+        instructorId: instructor.id,
         locationId: location.id,
       },
     });
@@ -89,6 +132,7 @@ export async function POST(request: NextRequest) {
     data: {
       userId: session.user.id,
       instructorId: resolvedInstructorId,
+      locationId: resolvedLocationId,
       rating,
       reviewText,
       classType,
@@ -99,7 +143,7 @@ export async function POST(request: NextRequest) {
     },
     include: {
       instructor: {
-        include: { location: true },
+        include: { locations: { include: { location: true } } },
       },
     },
   });

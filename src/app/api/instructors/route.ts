@@ -13,21 +13,27 @@ export async function GET(request: NextRequest) {
             OR: [
               { name: { contains: query, mode: "insensitive" as const } },
               {
-                location: {
-                  name: { contains: query, mode: "insensitive" as const },
+                locations: {
+                  some: {
+                    location: {
+                      name: { contains: query, mode: "insensitive" as const },
+                    },
+                  },
                 },
               },
             ],
           }
         : undefined),
-      ...(locationId ? { locationId } : undefined),
+      ...(locationId
+        ? { locations: { some: { locationId } } }
+        : undefined),
     },
     include: {
       reviews: {
         select: { rating: true },
       },
-      location: {
-        select: { id: true, name: true },
+      locations: {
+        include: { location: { select: { id: true, name: true } } },
       },
     },
     orderBy: { createdAt: "desc" },
@@ -42,7 +48,8 @@ export async function GET(request: NextRequest) {
     return {
       id: instructor.id,
       name: instructor.name,
-      location: instructor.location.name,
+      location: instructor.locations[0]?.location.name || "Unknown",
+      locations: instructor.locations.map((il) => il.location.name),
       avgRating: Math.round(avgRating * 10) / 10,
       reviewCount: ratings.length,
     };
@@ -73,8 +80,13 @@ export async function POST(request: NextRequest) {
   }
 
   const instructor = await prisma.instructor.create({
-    data: { name, locationId },
-    include: { location: true },
+    data: {
+      name,
+      locations: {
+        create: { locationId },
+      },
+    },
+    include: { locations: { include: { location: true } } },
   });
 
   return NextResponse.json(instructor, { status: 201 });

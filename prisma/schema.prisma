@@ -25,28 +25,40 @@ model Location {
   city        String?
   state       String?
   createdAt   DateTime     @default(now()) @map("created_at")
-  instructors     Instructor[]
+  instructors     InstructorLocation[]
   locationReviews LocationReview[]
+  reviews         Review[]
 
   @@map("locations")
 }
 
 model Instructor {
-  id         String   @id @default(uuid())
-  name       String
-  locationId String   @map("location_id")
-  createdAt  DateTime @default(now()) @map("created_at")
-  location   Location @relation(fields: [locationId], references: [id])
-  reviews    Review[]
+  id        String               @id @default(uuid())
+  name      String
+  createdAt DateTime             @default(now()) @map("created_at")
+  locations InstructorLocation[]
+  reviews   Review[]
 
-  @@unique([name, locationId])
   @@map("instructors")
+}
+
+model InstructorLocation {
+  id           String     @id @default(uuid())
+  instructorId String     @map("instructor_id")
+  locationId   String     @map("location_id")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  instructor   Instructor @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  location     Location   @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([instructorId, locationId])
+  @@map("instructor_locations")
 }
 
 model Review {
   id           String     @id @default(uuid())
   userId       String     @map("user_id")
   instructorId String     @map("instructor_id")
+  locationId   String?    @map("location_id")
   rating       Int
   reviewText   String     @map("review_text")
   classType    String     @map("class_type")
@@ -57,6 +69,7 @@ model Review {
   createdAt    DateTime   @default(now()) @map("created_at")
   user         User       @relation(fields: [userId], references: [id])
   instructor   Instructor @relation(fields: [instructorId], references: [id])
+  location     Location?  @relation(fields: [locationId], references: [id])
 
   @@map("reviews")
 }

@@ -18,11 +18,15 @@ import {
 
 export default function ReviewForm({
   instructorId,
+  suggestedLocation,
 }: {
   instructorId: string;
+  suggestedLocation?: string;
 }) {
   const { data: session } = useSession();
   const router = useRouter();
+  const [addLocation, setAddLocation] = useState(!!suggestedLocation);
+  const [locationName, setLocationName] = useState(suggestedLocation || "");
   const [rating, setRating] = useState(5);
   const [classType, setClassType] = useState<ClassType>("C1");
   const [isHeated, setIsHeated] = useState(false);
@@ -49,6 +53,12 @@ export default function ReviewForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+
+    if (reviewText.trim().length < 100) {
+      setError("Review must be at least 100 characters");
+      return;
+    }
+
     setSubmitting(true);
 
     const res = await fetch("/api/reviews", {
@@ -56,6 +66,7 @@ export default function ReviewForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         instructorId,
+        ...(addLocation && locationName.trim() ? { locationName: locationName.trim() } : {}),
         rating,
         reviewText,
         classType,
@@ -103,6 +114,31 @@ export default function ReviewForm({
         <p className="text-badge-red-text text-sm bg-badge-red-bg px-3 py-2.5 rounded-lg">
           {error}
         </p>
+      )}
+
+      {suggestedLocation && (
+        <div>
+          <label className="flex items-center gap-2.5 cursor-pointer mb-2">
+            <input
+              type="checkbox"
+              checked={addLocation}
+              onChange={(e) => setAddLocation(e.target.checked)}
+              className="w-4 h-4 rounded border-input-border accent-accent"
+            />
+            <span className="text-sm font-medium">
+              Add a location for this instructor
+            </span>
+          </label>
+          {addLocation && (
+            <input
+              type="text"
+              value={locationName}
+              onChange={(e) => setLocationName(e.target.value)}
+              className={inputClass}
+              placeholder="e.g. South Loop, Lincoln Park"
+            />
+          )}
+        </div>
       )}
 
       <div>
@@ -219,10 +255,14 @@ export default function ReviewForm({
           value={reviewText}
           onChange={(e) => setReviewText(e.target.value)}
           required
+          minLength={100}
           rows={4}
           className={inputClass}
           placeholder="Share your experience..."
         />
+        <p className={`text-xs mt-1.5 ${reviewText.trim().length >= 100 ? "text-muted" : "text-badge-red-text"}`}>
+          {reviewText.trim().length}/100 characters minimum
+        </p>
       </div>
 
       <label className="flex items-center gap-2.5 cursor-pointer">

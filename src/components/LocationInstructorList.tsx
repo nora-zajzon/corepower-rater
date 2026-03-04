@@ -6,7 +6,7 @@ import InstructorCard from "@/components/InstructorCard";
 interface Instructor {
   id: string;
   name: string;
-  location: string;
+  locations: string[];
   avgRating: number;
   reviewCount: number;
 }

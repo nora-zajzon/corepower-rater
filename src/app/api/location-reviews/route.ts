@@ -48,6 +48,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Validate review text — required, minimum 100 characters
+  if (!body.reviewText || typeof body.reviewText !== "string" || body.reviewText.trim().length < 100) {
+    return NextResponse.json(
+      { error: "Review must be at least 100 characters" },
+      { status: 400 }
+    );
+  }
+
   // Validate all rating fields — each is optional but if provided must be 1-5
   const allRatingFields = [
     ...REQUIRED_RATING_FIELDS,

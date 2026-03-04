@@ -10,7 +10,7 @@ export async function GET(
   const instructor = await prisma.instructor.findUnique({
     where: { id },
     include: {
-      location: true,
+      locations: { include: { location: true } },
       reviews: {
         include: {
           user: { select: { id: true, name: true, email: true } },

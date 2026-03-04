@@ -3,7 +3,7 @@ import Link from "next/link";
 interface InstructorCardProps {
   id: string;
   name: string;
-  location: string;
+  locations: string[];
   avgRating: number;
   reviewCount: number;
 }
@@ -11,7 +11,7 @@ interface InstructorCardProps {
 export default function InstructorCard({
   id,
   name,
-  location,
+  locations, 
   avgRating,
   reviewCount,
 }: InstructorCardProps) {
@@ -23,7 +23,7 @@ export default function InstructorCard({
             <h3 className="font-semibold group-hover:underline underline-offset-2">
               {name}
             </h3>
-            <p className="text-muted text-sm mt-0.5">{location}</p>
+            <p className="text-muted text-sm mt-0.5">{locations.join(", ")}</p>
           </div>
           <div className="text-right">
             <div className="flex items-center gap-1">

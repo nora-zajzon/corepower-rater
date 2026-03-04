@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import InstructorMatchPanel from "@/components/InstructorMatchPanel";
 import {
   CLASS_TYPES,
   CLASS_TYPE_LABELS,
@@ -27,6 +28,15 @@ interface Instructor {
   location: string;
 }
 
+interface MatchResult {
+  id: string;
+  name: string;
+  locations: string[];
+  reviewCount: number;
+  sameRegion: boolean;
+  alreadyAtLocation: boolean;
+}
+
 export default function AddReviewPage() {
   const { data: session } = useSession();
   const router = useRouter();
@@ -35,11 +45,19 @@ export default function AddReviewPage() {
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [showLocationSuggestions, setShowLocationSuggestions] = useState(false);
   const locationRef = useRef<HTMLDivElement>(null);
+  const selectedLocationId = allLocations.find(
+    (l) => l.name.toLowerCase() === locationName.toLowerCase()
+  )?.id;
 
   const [instructorName, setInstructorName] = useState("");
   const [locationInstructors, setLocationInstructors] = useState<Instructor[]>([]);
   const [showInstructorSuggestions, setShowInstructorSuggestions] = useState(false);
   const instructorRef = useRef<HTMLDivElement>(null);
+
+  // Match detection state
+  const [matchedInstructors, setMatchedInstructors] = useState<MatchResult[]>([]);
+  const [matchDismissed, setMatchDismissed] = useState(false);
+  const matchDebounceRef = useRef<NodeJS.Timeout>(null);
 
   const [rating, setRating] = useState(5);
   const [classType, setClassType] = useState<ClassType>("C1");
@@ -73,6 +91,42 @@ export default function AddReviewPage() {
         .catch(() => {});
     }
   }, [locationName, allLocations]);
+
+  // Check for instructor matches when name changes
+  const checkForMatches = useCallback(
+    (name: string) => {
+      if (name.length < 2 || !locationName) {
+        setMatchedInstructors([]);
+        return;
+      }
+
+      const locId = selectedLocationId || "";
+      fetch(
+        `/api/instructors/match?name=${encodeURIComponent(name)}&locationId=${encodeURIComponent(locId)}`
+      )
+        .then((res) => res.json())
+        .then((data: MatchResult[]) => {
+          setMatchedInstructors(data);
+          setMatchDismissed(false);
+        })
+        .catch(() => {});
+    },
+    [locationName, selectedLocationId]
+  );
+
+  useEffect(() => {
+    if (matchDebounceRef.current) {
+      clearTimeout(matchDebounceRef.current);
+    }
+    matchDebounceRef.current = setTimeout(() => {
+      checkForMatches(instructorName);
+    }, 400);
+    return () => {
+      if (matchDebounceRef.current) {
+        clearTimeout(matchDebounceRef.current);
+      }
+    };
+  }, [instructorName, checkForMatches]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -120,20 +174,23 @@ export default function AddReviewPage() {
 
     setSubmitting(true);
 
+    const payload: Record<string, unknown> = {
+      locationName: locationName.trim(),
+      rating,
+      classType,
+      isHeated,
+      heatRating: isHeated ? heatRating : null,
+      tooHotReason:
+        isHeated && heatRating >= TOO_HOT_THRESHOLD ? tooHotReason : null,
+      reviewText: reviewText.trim(),
+    };
+
+    payload.instructorName = instructorName.trim();
+
     const res = await fetch("/api/reviews", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        locationName: locationName.trim(),
-        instructorName: instructorName.trim(),
-        rating,
-        classType,
-        isHeated,
-        heatRating: isHeated ? heatRating : null,
-        tooHotReason:
-          isHeated && heatRating >= TOO_HOT_THRESHOLD ? tooHotReason : null,
-        reviewText: reviewText.trim(),
-      }),
+      body: JSON.stringify(payload),
     });
 
     if (!res.ok) {
@@ -168,6 +225,9 @@ export default function AddReviewPage() {
     "w-full border border-input-border bg-surface rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/50 transition-all placeholder:text-muted";
   const selectClass =
     "w-full border border-input-border bg-surface rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/50 transition-all";
+
+  const showMatchPanel =
+    matchedInstructors.length > 0 && !matchDismissed;
 
   return (
     <div className="max-w-md mx-auto pt-12">
@@ -229,6 +289,7 @@ export default function AddReviewPage() {
             onChange={(e) => {
               setInstructorName(e.target.value);
               setShowInstructorSuggestions(true);
+              setMatchDismissed(false);
             }}
             onFocus={() => setShowInstructorSuggestions(true)}
             required
@@ -252,6 +313,15 @@ export default function AddReviewPage() {
             </ul>
           )}
         </div>
+
+        {/* Instructor Match Panel */}
+        {showMatchPanel && (
+          <InstructorMatchPanel
+            matches={matchedInstructors}
+            onSelect={(id) => router.push(`/instructor/${id}?location=${encodeURIComponent(locationName)}`)}
+            onDismiss={() => setMatchDismissed(true)}
+          />
+        )}
 
         {/* Class Type */}
         <div>
