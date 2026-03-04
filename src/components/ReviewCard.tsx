@@ -46,7 +46,7 @@ export default function ReviewCard({
   };
 
   return (
-    <div className="border border-card-border rounded-xl p-5 bg-card-bg">
+    <div className="border border-card-border rounded-xl p-5 bg-card-bg min-w-0">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex gap-0.5 text-warm text-sm">
@@ -86,7 +86,7 @@ export default function ReviewCard({
           )}
         </p>
       )}
-      <p className="mt-3 text-sm leading-relaxed">{reviewText}</p>
+      <p className="mt-3 text-sm leading-relaxed break-words [overflow-wrap:anywhere]">{reviewText}</p>
       <div className="text-xs text-muted mt-3 pt-3 border-t border-card-border">
         {isAnonymous ? "Anonymous" : (user.name || user.email)} &middot;{" "}
         {new Date(createdAt).toLocaleDateString("en-US", {
