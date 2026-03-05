@@ -1,9 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import ReviewCard from "@/components/ReviewCard";
 import ReviewForm from "@/components/ReviewForm";
 import ReviewToggle from "@/components/ReviewToggle";
+import PreferenceButton from "@/components/PreferenceButton";
 import {
   CLASS_TYPE_SHORT_LABELS,
   HEAT_SCALE_LABELS,
@@ -36,6 +39,15 @@ export default async function InstructorPage({
   });
 
   if (!instructor) notFound();
+
+  const session = await getServerSession(authOptions);
+  let currentPreference: "favorite" | "dislike" | null = null;
+  if (session?.user?.id) {
+    const pref = await prisma.userPreference.findFirst({
+      where: { userId: session.user.id, instructorId: id },
+    });
+    if (pref) currentPreference = pref.type as "favorite" | "dislike";
+  }
 
   const ratings = instructor.reviews.map((r) => r.rating);
   const avgRating =
@@ -84,7 +96,10 @@ export default async function InstructorPage({
             </span>
           ))}
         </p>
-        <h1 className="text-3xl font-bold tracking-tight">{instructor.name}</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-3xl font-bold tracking-tight">{instructor.name}</h1>
+          <PreferenceButton instructorId={instructor.id} currentPreference={currentPreference} />
+        </div>
       </div>
 
       {/* Rating Overview */}

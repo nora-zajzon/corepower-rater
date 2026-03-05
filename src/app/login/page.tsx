@@ -2,14 +2,20 @@
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+
+  const prefType = searchParams.get("prefType");
+  const instructorId = searchParams.get("instructorId");
+  const locationId = searchParams.get("locationId");
+  const hasPendingPref = prefType && (instructorId || locationId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +30,16 @@ export default function LoginPage() {
     if (res?.error) {
       setError("Invalid email or password");
     } else {
-      router.push("/");
+      if (hasPendingPref) {
+        await fetch("/api/preferences", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: prefType, instructorId, locationId }),
+        });
+        router.push("/my-lists");
+      } else {
+        router.push("/");
+      }
       router.refresh();
     }
   };
@@ -77,7 +92,10 @@ export default function LoginPage() {
 
       <p className="text-center text-sm text-muted mt-6">
         Don&apos;t have an account?{" "}
-        <Link href="/signup" className="text-accent underline underline-offset-2 font-medium">
+        <Link
+          href={hasPendingPref ? `/signup?${searchParams.toString()}` : "/signup"}
+          className="text-accent underline underline-offset-2 font-medium"
+        >
           Sign up
         </Link>
       </p>

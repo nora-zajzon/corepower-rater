@@ -25,6 +25,14 @@ export default function Navbar() {
           >
             Review
           </Link>
+          {session && (
+            <Link
+              href="/my-lists"
+              className="text-sm text-muted hover:text-accent transition-colors"
+            >
+              My Lists
+            </Link>
+          )}
           {session ? (
             <button
               onClick={() => signOut()}

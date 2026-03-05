@@ -1,9 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import LocationInstructorList from "@/components/LocationInstructorList";
 import LocationReviewForm from "@/components/LocationReviewForm";
 import LocationReviewCard from "@/components/LocationReviewCard";
 import ReviewToggle from "@/components/ReviewToggle";
+import PreferenceButton from "@/components/PreferenceButton";
 import {
   LOCATION_REVIEW_CATEGORIES,
   CATEGORY_LABELS,
@@ -39,6 +42,15 @@ export default async function LocationPage({
   });
 
   if (!location) notFound();
+
+  const session = await getServerSession(authOptions);
+  let currentPreference: "favorite" | "dislike" | null = null;
+  if (session?.user?.id) {
+    const pref = await prisma.userPreference.findFirst({
+      where: { userId: session.user.id, locationId: id },
+    });
+    if (pref) currentPreference = pref.type as "favorite" | "dislike";
+  }
 
   const instructors = location.instructors.map((il) => {
     const inst = il.instructor;
@@ -77,7 +89,10 @@ export default async function LocationPage({
             {[location.city, location.state].filter(Boolean).join(", ")}
           </p>
         )}
-        <h1 className="text-3xl font-bold tracking-tight">{location.name}</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-3xl font-bold tracking-tight">{location.name}</h1>
+          <PreferenceButton locationId={location.id} currentPreference={currentPreference} />
+        </div>
         {location.locationReviews.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-1">
             {LOCATION_REVIEW_CATEGORIES.map((cat) => {
