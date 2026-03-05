@@ -68,6 +68,7 @@ model Review {
   isHeated     Boolean    @default(false) @map("is_heated")
   heatRating   Int?       @map("heat_rating")
   tooHotReason String?    @map("too_hot_reason")
+  tags         String[]   @default([])
   isAnonymous  Boolean    @default(true) @map("is_anonymous")
   createdAt    DateTime   @default(now()) @map("created_at")
   user         User       @relation(fields: [userId], references: [id])

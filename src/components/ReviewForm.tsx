@@ -13,15 +13,21 @@ import {
   TOO_HOT_THRESHOLD,
   TOO_HOT_REASONS,
   TOO_HOT_REASON_LABELS,
+  POSITIVE_TAGS,
+  NEGATIVE_TAGS,
+  REVIEW_TAG_LABELS,
   type ClassType,
+  type ReviewTag,
 } from "@/lib/classTypes";
 
 export default function ReviewForm({
   instructorId,
   suggestedLocation,
+  onSuccess,
 }: {
   instructorId: string;
   suggestedLocation?: string;
+  onSuccess?: () => void;
 }) {
   const { data: session } = useSession();
   const router = useRouter();
@@ -33,6 +39,7 @@ export default function ReviewForm({
   const [heatRating, setHeatRating] = useState(3);
   const [tooHotReason, setTooHotReason] = useState("");
   const [reviewText, setReviewText] = useState("");
+  const [tags, setTags] = useState<ReviewTag[]>([]);
   const [showName, setShowName] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -74,6 +81,7 @@ export default function ReviewForm({
         heatRating: isHeated ? heatRating : null,
         tooHotReason:
           isHeated && heatRating >= TOO_HOT_THRESHOLD ? tooHotReason : null,
+        tags,
         isAnonymous: !showName,
       }),
     });
@@ -91,9 +99,11 @@ export default function ReviewForm({
     setIsHeated(false);
     setHeatRating(3);
     setTooHotReason("");
+    setTags([]);
     setShowName(false);
     setSubmitting(false);
     router.refresh();
+    onSuccess?.();
   };
 
   const inputClass =
@@ -248,6 +258,61 @@ export default function ReviewForm({
           )}
         </div>
       )}
+
+      <div>
+        <label className="block text-sm font-medium mb-2">Tags</label>
+        <p className="text-xs text-muted mb-3">Select any that apply to this instructor</p>
+        <div className="space-y-3">
+          <div>
+            <p className="text-xs font-medium text-muted uppercase tracking-wide mb-2">Positives</p>
+            <div className="flex flex-wrap gap-1.5">
+              {POSITIVE_TAGS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() =>
+                    setTags((prev) =>
+                      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+                    )
+                  }
+                  className={`inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-full border transition-all ${
+                    tags.includes(tag)
+                      ? "bg-badge-green-bg text-badge-green-text border-badge-green-text/20"
+                      : "bg-surface border-input-border text-muted hover:text-foreground"
+                  }`}
+                >
+                  <span>{tags.includes(tag) ? "−" : "+"}</span>
+                  {REVIEW_TAG_LABELS[tag]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted uppercase tracking-wide mb-2">Negatives</p>
+            <div className="flex flex-wrap gap-1.5">
+              {NEGATIVE_TAGS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() =>
+                    setTags((prev) =>
+                      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+                    )
+                  }
+                  className={`inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-full border transition-all ${
+                    tags.includes(tag)
+                      ? "bg-badge-red-bg text-badge-red-text border-badge-red-text/20"
+                      : "bg-surface border-input-border text-muted hover:text-foreground"
+                  }`}
+                >
+                  <span>{tags.includes(tag) ? "−" : "+"}</span>
+                  {REVIEW_TAG_LABELS[tag]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div>
         <label className="block text-sm font-medium mb-2">Review</label>

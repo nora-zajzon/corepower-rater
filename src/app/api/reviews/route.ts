@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { CLASS_TYPES } from "@/lib/classTypes";
+import { CLASS_TYPES, REVIEW_TAGS } from "@/lib/classTypes";
 
 export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -21,6 +21,7 @@ export async function POST(request: NextRequest) {
     isHeated,
     heatRating,
     tooHotReason,
+    tags,
     isAnonymous,
   } = body;
 
@@ -52,6 +53,10 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
+
+  const validTags = Array.isArray(tags)
+    ? tags.filter((t: string) => (REVIEW_TAGS as readonly string[]).includes(t))
+    : [];
 
   let resolvedInstructorId = instructorId;
   let resolvedLocationId: string | null = null;
@@ -139,6 +144,7 @@ export async function POST(request: NextRequest) {
       isHeated: isHeated || false,
       heatRating: isHeated ? heatRating || null : null,
       tooHotReason: isHeated && heatRating >= 4 ? tooHotReason || null : null,
+      tags: validTags,
       isAnonymous: isAnonymous !== false,
     },
     include: {

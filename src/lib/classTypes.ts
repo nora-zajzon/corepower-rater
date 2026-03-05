@@ -62,3 +62,60 @@ export const TOO_HOT_REASON_LABELS: Record<TooHotReason, string> = {
   windows_doors_closed: "Windows/doors were closed",
   hvac_malfunction: "HVAC wasn't working properly",
 };
+
+// Instructor review tags
+export const REVIEW_TAGS = [
+  "good_music",
+  "bad_music",
+  "music_too_loud",
+  "focused_lower_body",
+  "focused_upper_body",
+  "focused_cardio",
+  "focused_flexibility",
+  "hands_on_adjustments",
+  "repetitive_workouts",
+  "great_energy",
+  "good_pacing",
+  "beginner_friendly",
+  "challenging",
+  "clear_instructions",
+] as const;
+
+export type ReviewTag = (typeof REVIEW_TAGS)[number];
+
+export const REVIEW_TAG_LABELS: Record<ReviewTag, string> = {
+  good_music: "Good Music",
+  bad_music: "Bad Music",
+  music_too_loud: "Music Too Loud",
+  focused_lower_body: "Focused on Lower Body",
+  focused_upper_body: "Focused on Upper Body",
+  focused_cardio: "Focused on Cardio",
+  focused_flexibility: "Focused on Flexibility",
+  hands_on_adjustments: "Hands-on Adjustments",
+  repetitive_workouts: "Repetitive Workouts",
+  great_energy: "Great Energy",
+  good_pacing: "Good Pacing",
+  beginner_friendly: "Beginner Friendly",
+  challenging: "Challenging",
+  clear_instructions: "Clear Instructions",
+};
+
+export const POSITIVE_TAGS: ReviewTag[] = [
+  "good_music",
+  "focused_lower_body",
+  "focused_upper_body",
+  "focused_cardio",
+  "focused_flexibility",
+  "hands_on_adjustments",
+  "great_energy",
+  "good_pacing",
+  "beginner_friendly",
+  "challenging",
+  "clear_instructions",
+];
+
+export const NEGATIVE_TAGS: ReviewTag[] = [
+  "bad_music",
+  "music_too_loud",
+  "repetitive_workouts",
+];

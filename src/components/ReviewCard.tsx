@@ -6,8 +6,11 @@ import {
   CLASS_TYPE_SHORT_LABELS,
   HEAT_SCALE_LABELS,
   TOO_HOT_REASON_LABELS,
+  REVIEW_TAG_LABELS,
+  POSITIVE_TAGS,
   type ClassType,
   type TooHotReason,
+  type ReviewTag,
 } from "@/lib/classTypes";
 
 interface ReviewCardProps {
@@ -18,6 +21,7 @@ interface ReviewCardProps {
   isHeated: boolean;
   heatRating: number | null;
   tooHotReason: string | null;
+  tags: string[];
   isAnonymous: boolean;
   createdAt: string;
   user: { id: string; name?: string | null; email: string };
@@ -31,6 +35,7 @@ export default function ReviewCard({
   isHeated,
   heatRating,
   tooHotReason,
+  tags,
   isAnonymous,
   createdAt,
   user,
@@ -60,7 +65,7 @@ export default function ReviewCard({
             {CLASS_TYPE_SHORT_LABELS[classType as ClassType] || classType}
           </span>
           {isHeated && (
-            <span className="text-xs px-2.5 py-1 rounded-full bg-badge-green-bg text-badge-green-text font-medium">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-medium">
               Heated
             </span>
           )}
@@ -85,6 +90,25 @@ export default function ReviewCard({
             </span>
           )}
         </p>
+      )}
+      {tags.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-2.5">
+          {tags.map((tag) => {
+            const isPositive = (POSITIVE_TAGS as readonly string[]).includes(tag);
+            return (
+              <span
+                key={tag}
+                className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                  isPositive
+                    ? "bg-badge-green-bg text-badge-green-text"
+                    : "bg-badge-red-bg text-badge-red-text"
+                }`}
+              >
+                {REVIEW_TAG_LABELS[tag as ReviewTag] || tag}
+              </span>
+            );
+          })}
+        </div>
       )}
       <p className="mt-3 text-sm leading-relaxed break-words [overflow-wrap:anywhere]">{reviewText}</p>
       <div className="text-xs text-muted mt-3 pt-3 border-t border-card-border">

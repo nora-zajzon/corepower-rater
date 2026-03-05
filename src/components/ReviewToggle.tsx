@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 
 export default function ReviewToggle({
   heading,
   children,
 }: {
   heading: React.ReactNode;
-  children: React.ReactNode;
+  children: React.ReactElement<{ onSuccess?: () => void }>;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -24,7 +24,7 @@ export default function ReviewToggle({
           </button>
         )}
       </div>
-      {open && children}
+      {open && React.cloneElement(children, { onSuccess: () => setOpen(false) })}
     </>
   );
 }

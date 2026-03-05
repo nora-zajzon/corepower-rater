@@ -3,16 +3,19 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import ReviewCard from "@/components/ReviewCard";
 import ReviewForm from "@/components/ReviewForm";
 import ReviewToggle from "@/components/ReviewToggle";
+import ReviewFilterList from "@/components/ReviewFilterList";
 import PreferenceButton from "@/components/PreferenceButton";
 import {
   CLASS_TYPE_SHORT_LABELS,
   HEAT_SCALE_LABELS,
   TOO_HOT_REASON_LABELS,
+  REVIEW_TAG_LABELS,
+  POSITIVE_TAGS,
   type ClassType,
   type TooHotReason,
+  type ReviewTag,
 } from "@/lib/classTypes";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +63,13 @@ export default async function InstructorPage({
   const classTypeCounts: Record<string, number> = {};
   instructor.reviews.forEach((r) => {
     classTypeCounts[r.classType] = (classTypeCounts[r.classType] || 0) + 1;
+  });
+
+  const tagCounts: Record<string, number> = {};
+  instructor.reviews.forEach((r) => {
+    r.tags.forEach((tag) => {
+      tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+    });
   });
 
   const heatedReviews = instructor.reviews.filter((r) => r.isHeated);
@@ -145,64 +155,69 @@ export default async function InstructorPage({
         </div>
       </div>
 
-      {/* Class Types & Heat */}
-      {Object.keys(classTypeCounts).length > 0 && (
-        <div className="space-y-4">
-          <h3 className="text-xs font-medium text-muted uppercase tracking-widest">
-            Class Types
-          </h3>
+      {/* Heat Summary */}
+        {heatedReviews.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {Object.entries(classTypeCounts)
-              .sort((a, b) => b[1] - a[1])
-              .map(([type, count]) => (
+            {avgHeatRating !== null && (() => {
+              const t = Math.min(Math.max((avgHeatRating - 1) / 4, 0), 1);
+              const seg = Math.min(Math.floor(t * 4), 3);
+              const lt = t * 4 - seg;
+              const lerp = (a: number, b: number, p: number) => Math.round(a + (b - a) * p);
+              // dark: deep blue → muted blue → dark green → muted red → deep red
+              const dk = [[30,64,175],[45,58,110],[22,101,52],[110,45,45],[153,27,27]];
+              // light: blue → muted blue → green → muted red → red
+              const lt2 = [[37,99,235],[80,110,180],[22,163,74],[195,90,90],[220,38,38]];
+              const interp = (s: number[][]) => {
+                const f = s[seg], to = s[seg + 1];
+                return `rgb(${lerp(f[0],to[0],lt)},${lerp(f[1],to[1],lt)},${lerp(f[2],to[2],lt)})`;
+              };
+              const bg = `light-dark(${interp(lt2)},${interp(dk)})`;
+              return (
                 <span
-                  key={type}
-                  className="text-xs px-3 py-1.5 rounded-full bg-accent-light font-medium"
+                  className="text-xs px-3 py-1.5 rounded-full font-medium text-white"
+                  style={{ backgroundColor: bg }}
                 >
-                  {CLASS_TYPE_SHORT_LABELS[type as ClassType] || type}{" "}
-                  <span className="text-muted">({count})</span>
+                  Avg:{" "}
+                  {HEAT_SCALE_LABELS[Math.round(avgHeatRating)] ||
+                    avgHeatRating.toFixed(1)}
+                </span>
+              );
+            })()}
+
+            {Object.entries(tooHotReasonCounts)
+              .sort((a, b) => b[1] - a[1])
+              .map(([reason, count]) => (
+                <span
+                    key={reason}
+                    className="inline-flex items-center justify-center text-xs px-2.5 py-1 rounded-full"
+                    style={{ backgroundColor: 'var(--card-border)', color: 'var(--foreground)' }}
+                  >
+                  {TOO_HOT_REASON_LABELS[reason as TooHotReason] || reason} ({count})
                 </span>
               ))}
           </div>
+        )}
 
-          {heatedReviews.length > 0 && (
-            <div className="border border-card-border rounded-xl p-4 bg-card-bg space-y-2">
-              <p className="text-sm">
-                <span className="font-medium">
-                  {heatedReviews.length} of {instructor.reviews.length}
-                </span>{" "}
-                <span className="text-muted">
-                  reviews were heated classes
-                  {avgHeatRating !== null && (
-                    <>
-                      {" / "}
-                      avg heat:{" "}
-                      <span className="text-foreground font-medium">
-                        {HEAT_SCALE_LABELS[Math.round(avgHeatRating)] ||
-                          avgHeatRating.toFixed(1)}
-                      </span>
-                    </>
-                  )}
+      {/* Tag Summary */}
+      {Object.keys(tagCounts).length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {Object.entries(tagCounts)
+            .sort((a, b) => b[1] - a[1])
+            .map(([tag, count]) => {
+              const isPositive = (POSITIVE_TAGS as readonly string[]).includes(tag);
+              return (
+                <span
+                  key={tag}
+                  className={`text-xs px-2.5 py-1 rounded-full font-medium ${
+                    isPositive
+                      ? "bg-badge-green-bg text-badge-green-text"
+                      : "bg-badge-red-bg text-badge-red-text"
+                  }`}
+                >
+                  {REVIEW_TAG_LABELS[tag as ReviewTag] || tag} ({count})
                 </span>
-              </p>
-              {Object.keys(tooHotReasonCounts).length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {Object.entries(tooHotReasonCounts)
-                    .sort((a, b) => b[1] - a[1])
-                    .map(([reason, count]) => (
-                      <span
-                        key={reason}
-                        className="text-xs px-2.5 py-1 rounded-full bg-badge-red-bg text-badge-red-text"
-                      >
-                        {TOO_HOT_REASON_LABELS[reason as TooHotReason] ||
-                          reason}{" "}
-                        ({count})
-                      </span>
-                    ))}
-                </div>
-              )}
-            </div>
-          )}
+              );
+            })}
         </div>
       )}
 
@@ -217,29 +232,22 @@ export default async function InstructorPage({
         >
           <ReviewForm instructorId={instructor.id} suggestedLocation={suggestedLocation} />
         </ReviewToggle>
-        {instructor.reviews.length === 0 ? (
-          <p className="text-sm text-muted py-8 text-center">
-            No reviews yet. Be the first!
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {instructor.reviews.map((review) => (
-              <ReviewCard
-                key={review.id}
-                id={review.id}
-                rating={review.rating}
-                reviewText={review.reviewText}
-                classType={review.classType}
-                isHeated={review.isHeated}
-                heatRating={review.heatRating}
-                tooHotReason={review.tooHotReason}
-                isAnonymous={review.isAnonymous}
-                createdAt={review.createdAt.toISOString()}
-                user={review.user}
-              />
-            ))}
-          </div>
-        )}
+        <ReviewFilterList
+          reviews={instructor.reviews.map((review) => ({
+            id: review.id,
+            rating: review.rating,
+            reviewText: review.reviewText,
+            classType: review.classType,
+            isHeated: review.isHeated,
+            heatRating: review.heatRating,
+            tooHotReason: review.tooHotReason,
+            tags: review.tags,
+            isAnonymous: review.isAnonymous,
+            createdAt: review.createdAt.toISOString(),
+            user: review.user,
+          }))}
+          classTypeCounts={classTypeCounts}
+        />
       </div>
     </div>
   );
