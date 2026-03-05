@@ -79,6 +79,20 @@ export const REVIEW_TAGS = [
   "beginner_friendly",
   "challenging",
   "clear_instructions",
+  "easy_to_follow",
+  "confusing_instructions",
+  "smooth_flow",
+  "awkward_transitions",
+  "creative_sequences",
+  "focused_core",
+  "good_workout",
+  "too_fast",
+  "too_slow",
+  "too_easy",
+  "too_hard",
+  "calming_presence",
+  "motivating",
+  "offers_modifications",
 ] as const;
 
 export type ReviewTag = (typeof REVIEW_TAGS)[number];
@@ -98,6 +112,20 @@ export const REVIEW_TAG_LABELS: Record<ReviewTag, string> = {
   beginner_friendly: "Beginner Friendly",
   challenging: "Challenging",
   clear_instructions: "Clear Instructions",
+  easy_to_follow: "Easy to Follow",
+  confusing_instructions: "Confusing Instructions",
+  smooth_flow: "Smooth Flow",
+  awkward_transitions: "Awkward Transitions",
+  creative_sequences: "Creative Sequences",
+  focused_core: "Focused on Core",
+  good_workout: "Good Workout",
+  too_fast: "Too Fast",
+  too_slow: "Too Slow",
+  too_easy: "Too Easy",
+  too_hard: "Too Hard",
+  calming_presence: "Calming Presence",
+  motivating: "Motivating",
+  offers_modifications: "Offers Modifications",
 };
 
 export const POSITIVE_TAGS: ReviewTag[] = [
@@ -112,10 +140,23 @@ export const POSITIVE_TAGS: ReviewTag[] = [
   "beginner_friendly",
   "challenging",
   "clear_instructions",
+  "easy_to_follow",
+  "smooth_flow",
+  "creative_sequences",
+  "good_workout",
+  "calming_presence",
+  "motivating",
+  "offers_modifications",
 ];
 
 export const NEGATIVE_TAGS: ReviewTag[] = [
   "bad_music",
   "music_too_loud",
   "repetitive_workouts",
+  "confusing_instructions",
+  "awkward_transitions",
+  "too_fast",
+  "too_slow",
+  "too_easy",
+  "too_hard",
 ];
