@@ -82,8 +82,10 @@ function YesNoToggle({
 
 export default function LocationReviewForm({
   locationId,
+  onSuccess,
 }: {
   locationId: string;
+  onSuccess?: () => void;
 }) {
   const { data: session } = useSession();
   const router = useRouter();
@@ -145,8 +147,14 @@ export default function LocationReviewForm({
     setError("");
     setSubmitting(true);
 
-    if (reviewText.trim().length < 100) {
-      setError("Review must be at least 100 characters");
+    if (reviewText.trim().length < 50) {
+      setError("Review must be at least 50 characters");
+      setSubmitting(false);
+      return;
+    }
+
+    if (reviewText.trim().length > 500) {
+      setError("Review must be at most 500 characters");
       setSubmitting(false);
       return;
     }
@@ -210,6 +218,7 @@ export default function LocationReviewForm({
     setShowName(false);
     setSubmitting(false);
     router.refresh();
+    onSuccess?.();
   };
 
   const inputClass =
@@ -396,13 +405,14 @@ export default function LocationReviewForm({
           value={reviewText}
           onChange={(e) => setReviewText(e.target.value)}
           required
-          minLength={100}
+          minLength={50}
+          maxLength={500}
           rows={4}
           className={inputClass}
           placeholder="Share your thoughts about this location..."
         />
-        <p className={`text-xs mt-1.5 ${reviewText.trim().length >= 100 ? "text-muted" : "text-badge-red-text"}`}>
-          {reviewText.trim().length}/100 characters minimum
+        <p className={`text-xs mt-1.5 ${reviewText.trim().length >= 50 ? "text-muted" : "text-badge-red-text"}`}>
+          {reviewText.trim().length}/500 characters (min 50)
         </p>
       </div>
 
