@@ -7,11 +7,6 @@ import LocationReviewForm from "@/components/LocationReviewForm";
 import LocationReviewCard from "@/components/LocationReviewCard";
 import ReviewToggle from "@/components/ReviewToggle";
 import PreferenceButton from "@/components/PreferenceButton";
-import {
-  LOCATION_REVIEW_CATEGORIES,
-  CATEGORY_LABELS,
-  aggregateCategoryAverages,
-} from "@/lib/locationReviewTypes";
 
 export const dynamic = "force-dynamic";
 
@@ -68,9 +63,29 @@ export default async function LocationPage({
     };
   });
 
-  const categoryAverages = aggregateCategoryAverages(
-    location.locationReviews as unknown as Record<string, unknown>[]
-  );
+  // Compute average parking and cleanliness
+  const parkingRatings = location.locationReviews
+    .map((r) => r.parkingRating)
+    .filter((v): v is number => v !== null);
+  const avgParking =
+    parkingRatings.length > 0
+      ? Math.round(
+          (parkingRatings.reduce((a, b) => a + b, 0) / parkingRatings.length) *
+            10
+        ) / 10
+      : null;
+
+  const cleanlinessRatings = location.locationReviews
+    .map((r) => r.cleanlinessRating)
+    .filter((v): v is number => v !== null);
+  const avgCleanliness =
+    cleanlinessRatings.length > 0
+      ? Math.round(
+          (cleanlinessRatings.reduce((a, b) => a + b, 0) /
+            cleanlinessRatings.length) *
+            10
+        ) / 10
+      : null;
 
   const roomCounts = location.locationReviews
     .map((r) => r.studioRoomCount)
@@ -90,29 +105,40 @@ export default async function LocationPage({
           </p>
         )}
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight">{location.name}</h1>
-          <PreferenceButton locationId={location.id} currentPreference={currentPreference} />
+          <h1 className="text-3xl font-bold tracking-tight">
+            {location.name}
+          </h1>
+          <PreferenceButton
+            locationId={location.id}
+            currentPreference={currentPreference}
+          />
         </div>
         {location.locationReviews.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-1">
-            {LOCATION_REVIEW_CATEGORIES.map((cat) => {
-              const avg = categoryAverages[cat];
-              if (avg === null) return null;
-              return (
-                <span
-                  key={cat}
-                  className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border border-card-border bg-card-bg text-muted"
-                >
-                  {CATEGORY_LABELS[cat]}{""}
-                  <span className="font-semibold text-foreground">{avg.toFixed(1)}</span>
-                  <span className="text-warm">&#9733;</span>
+            {avgParking !== null && (
+              <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border border-card-border bg-card-bg text-muted">
+                Parking
+                <span className="font-semibold text-foreground">
+                  {avgParking.toFixed(1)}
                 </span>
-              );
-            })}
+                <span className="text-warm">&#9733;</span>
+              </span>
+            )}
+            {avgCleanliness !== null && (
+              <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border border-card-border bg-card-bg text-muted">
+                Cleanliness
+                <span className="font-semibold text-foreground">
+                  {avgCleanliness.toFixed(1)}
+                </span>
+                <span className="text-warm">&#9733;</span>
+              </span>
+            )}
             {avgRoomCount !== null && (
               <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border border-card-border bg-card-bg text-muted">
                 Rooms
-                <span className="font-semibold text-foreground">{avgRoomCount}</span>
+                <span className="font-semibold text-foreground">
+                  {avgRoomCount}
+                </span>
               </span>
             )}
           </div>
@@ -158,24 +184,9 @@ export default async function LocationPage({
                 key={review.id}
                 id={review.id}
                 parkingRating={review.parkingRating}
-                showerRating={review.showerRating}
-                soapStocked={review.soapStocked}
-                toiletRating={review.toiletRating}
-                amenitiesStocked={review.amenitiesStocked}
-                changingAreaRating={review.changingAreaRating}
-                flooringRating={review.flooringRating}
-                mirrorsRating={review.mirrorsRating}
-                weightsOrganization={review.weightsOrganization}
-                weightsQuality={review.weightsQuality}
-                blocksCleanliness={review.blocksCleanliness}
-                blocksQuality={review.blocksQuality}
+                cleanlinessRating={review.cleanlinessRating}
+                tags={review.tags}
                 studioRoomCount={review.studioRoomCount}
-                rentedMat={review.rentedMat}
-                matQuality={review.matQuality}
-                matCleanliness={review.matCleanliness}
-                rentedTowel={review.rentedTowel}
-                towelQuality={review.towelQuality}
-                towelCleanliness={review.towelCleanliness}
                 reviewText={review.reviewText}
                 isAnonymous={review.isAnonymous}
                 createdAt={review.createdAt.toISOString()}

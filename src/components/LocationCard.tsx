@@ -1,8 +1,4 @@
 import Link from "next/link";
-import {
-  CATEGORY_LABELS,
-  type LocationReviewCategory,
-} from "@/lib/locationReviewTypes";
 
 interface LocationCardProps {
   id: string;
@@ -11,7 +7,8 @@ interface LocationCardProps {
   state: string | null;
   instructorCount: number;
   locationReviewCount?: number;
-  categoryAverages?: Record<LocationReviewCategory, number | null>;
+  avgParking?: number | null;
+  avgCleanliness?: number | null;
 }
 
 export default function LocationCard({
@@ -20,17 +17,9 @@ export default function LocationCard({
   city,
   state,
   instructorCount,
-  categoryAverages,
+  avgParking,
+  avgCleanliness,
 }: LocationCardProps) {
-  const activeCats = categoryAverages
-    ? (
-        Object.entries(categoryAverages) as [
-          LocationReviewCategory,
-          number | null,
-        ][]
-      ).filter(([, v]) => v !== null)
-    : [];
-
   return (
     <Link href={`/location/${id}`}>
       <div className="border border-card-border rounded-xl p-5 hover:border-accent/40 transition-all bg-card-bg group">
@@ -44,19 +33,23 @@ export default function LocationCard({
                 {[city, state].filter(Boolean).join(", ")}
               </p>
             )}
-            {/* Removed for sake of simplicity */}
-            {/* {activeCats.length > 0 && (
+            {(avgParking !== null && avgParking !== undefined) ||
+            (avgCleanliness !== null && avgCleanliness !== undefined) ? (
               <div className="flex flex-wrap gap-1 mt-1.5">
-                {activeCats.map(([cat, avg]) => (
-                  <span
-                    key={cat}
-                    className="text-[10px] leading-none px-1.5 py-0.5 rounded-full bg-accent-light text-muted font-medium"
-                  >
-                    {CATEGORY_LABELS[cat]} <span className="text-warm">&#9733;</span>{avg!.toFixed(1)}
+                {avgParking !== null && avgParking !== undefined && (
+                  <span className="text-[10px] leading-none px-1.5 py-0.5 rounded-full bg-accent-light text-muted font-medium">
+                    Parking <span className="text-warm">&#9733;</span>
+                    {avgParking.toFixed(1)}
                   </span>
-                ))}
+                )}
+                {avgCleanliness !== null && avgCleanliness !== undefined && (
+                  <span className="text-[10px] leading-none px-1.5 py-0.5 rounded-full bg-accent-light text-muted font-medium">
+                    Cleanliness <span className="text-warm">&#9733;</span>
+                    {avgCleanliness.toFixed(1)}
+                  </span>
+                )}
               </div>
-            )} */}
+            ) : null}
           </div>
           <div className="text-right">
             <span className="text-xs px-2.5 py-1 rounded-full bg-accent-light text-foreground font-medium">

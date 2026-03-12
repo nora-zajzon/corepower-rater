@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { aggregateCategoryAverages } from "@/lib/locationReviewTypes";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -12,22 +11,46 @@ export async function GET(request: NextRequest) {
       : undefined,
     include: {
       _count: { select: { instructors: true } },
-      locationReviews: true,
+      locationReviews: {
+        select: { parkingRating: true, cleanlinessRating: true },
+      },
     },
     orderBy: { name: "asc" },
   });
 
-  const result = locations.map((loc) => ({
-    id: loc.id,
-    name: loc.name,
-    city: loc.city,
-    state: loc.state,
-    instructorCount: loc._count.instructors,
-    locationReviewCount: loc.locationReviews.length,
-    categoryAverages: aggregateCategoryAverages(
-      loc.locationReviews as unknown as Record<string, unknown>[]
-    ),
-  }));
+  const result = locations.map((loc) => {
+    const parkingRatings = loc.locationReviews
+      .map((r) => r.parkingRating)
+      .filter((v): v is number => v !== null);
+    const cleanlinessRatings = loc.locationReviews
+      .map((r) => r.cleanlinessRating)
+      .filter((v): v is number => v !== null);
+
+    return {
+      id: loc.id,
+      name: loc.name,
+      city: loc.city,
+      state: loc.state,
+      instructorCount: loc._count.instructors,
+      locationReviewCount: loc.locationReviews.length,
+      avgParking:
+        parkingRatings.length > 0
+          ? Math.round(
+              (parkingRatings.reduce((a, b) => a + b, 0) /
+                parkingRatings.length) *
+                10
+            ) / 10
+          : null,
+      avgCleanliness:
+        cleanlinessRatings.length > 0
+          ? Math.round(
+              (cleanlinessRatings.reduce((a, b) => a + b, 0) /
+                cleanlinessRatings.length) *
+                10
+            ) / 10
+          : null,
+    };
+  });
 
   return NextResponse.json(result);
 }

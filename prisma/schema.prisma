@@ -84,28 +84,25 @@ model LocationReview {
   locationId         String   @map("location_id")
 
   parkingRating      Int?     @map("parking_rating")
+  cleanlinessRating  Int?     @map("cleanliness_rating")
+  tags               String[] @default([])
 
+  // Legacy fields (kept for existing data)
   showerRating       Int?     @map("shower_rating")
   soapStocked        Boolean? @map("soap_stocked")
   toiletRating       Int?     @map("toilet_rating")
   amenitiesStocked   Boolean? @map("amenities_stocked")
   changingAreaRating Int?     @map("changing_area_rating")
-
   flooringRating     Int?     @map("flooring_rating")
   mirrorsRating      Int?     @map("mirrors_rating")
-
   weightsOrganization Int?    @map("weights_organization")
   weightsQuality     Int?     @map("weights_quality")
-
   blocksCleanliness  Int?     @map("blocks_cleanliness")
   blocksQuality      Int?     @map("blocks_quality")
-
   studioRoomCount    Int?     @map("studio_room_count")
-
   rentedMat          Boolean  @default(false) @map("rented_mat")
   matQuality         Int?     @map("mat_quality")
   matCleanliness     Int?     @map("mat_cleanliness")
-
   rentedTowel        Boolean  @default(false) @map("rented_towel")
   towelQuality       Int?     @map("towel_quality")
   towelCleanliness   Int?     @map("towel_cleanliness")

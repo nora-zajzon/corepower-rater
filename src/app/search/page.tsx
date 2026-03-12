@@ -21,7 +21,8 @@ interface Location {
   state: string | null;
   instructorCount: number;
   locationReviewCount: number;
-  categoryAverages: Record<string, number | null>;
+  avgParking: number | null;
+  avgCleanliness: number | null;
 }
 
 function SearchResults() {
