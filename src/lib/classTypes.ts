@@ -51,7 +51,7 @@ export const TOO_HOT_REASONS = [
   "windows_doors_closed",
   "hvac_malfunction",
 ] as const;
-// test
+
 export type TooHotReason = (typeof TOO_HOT_REASONS)[number];
 
 export const TOO_HOT_REASON_LABELS: Record<TooHotReason, string> = {
@@ -63,7 +63,6 @@ export const TOO_HOT_REASON_LABELS: Record<TooHotReason, string> = {
   hvac_malfunction: "HVAC wasn't working properly",
 };
 
-// Instructor review tags
 export const REVIEW_TAGS = [
   "good_music",
   "bad_music",
